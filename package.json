@@ -1,0 +1,29 @@
+{
+  "name": "in-the-way",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "kernel": "sh sim/build.sh",
+    "test": "node tests/physics.mjs && node tests/rooms.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "standalone": "node scripts/standalone.mjs",
+    "test:export": "node tests/export.mjs",
+    "test:offline": "node tests/standalone.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "h264-mp4-encoder": "^1.0.12",
+    "lucide": "^1.96.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.6"
+  }
+}

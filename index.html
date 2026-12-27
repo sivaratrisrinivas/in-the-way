@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#141619" />
+    <title>In the Way — Crowd Physics Puzzle</title>
+    <meta
+      name="description"
+      content="Can you clear the room faster by getting in the way? Place pillars and baffles, then race the empty layout with 200 simulated people."
+    />
+    <link rel="icon" href="/mark.svg" />
+  </head>
+  <body>
+    <header>
+      <h1><img src="/mark.svg" alt="" />IN THE WAY</h1>
+      <span class="rule"></span>
+      <button id="rooms" aria-expanded="false">
+        <span id="number">01</span><strong id="name">Nightclub</strong><i data-icon="ChevronDown"></i>
+      </button>
+      <div class="fill"></div>
+      <div id="views" class="segmented">
+        <button id="model" aria-pressed="true" title="3D view">
+          <i data-icon="Box"></i><span>3D</span>
+        </button>
+        <button id="plan" aria-pressed="false" title="Top-down blueprint">
+          <i data-icon="Grid2x2"></i><span>Blueprint</span>
+        </button>
+      </div>
+      <span class="rule"></span>
+      <button id="audio" title="Turn sound on"></button>
+      <button id="share" title="Copy layout link"><i data-icon="Share2"></i></button>
+      <button id="fullscreen" title="Fullscreen"><i data-icon="Maximize"></i></button>
+      <nav id="menu" hidden></nav>
+    </header>
+    <main>
+      <canvas
+        id="scene"
+        aria-label="Evacuation room. Click or drag on the floor to place the selected obstacle."
+        tabindex="0"
+      ></canvas>
+      <section class="status" id="time">
+        <h2><i data-icon="Timer"></i>Time</h2>
+        <div class="value"><b id="clock">0.00</b><small>s</small></div>
+        <div id="baseline">Empty room <strong id="empty">—</strong></div>
+        <div id="challenge" hidden></div>
+        <div id="delta" hidden></div>
+      </section>
+      <section class="status" id="count">
+        <h2><i data-icon="Users"></i>Evacuated</h2>
+        <div class="value"><b id="out">0</b><small> / 200</small></div>
+        <div id="meter"><div></div></div>
+      </section>
+      <div id="splitHeads" hidden>
+        <div></div>
+        <div></div>
+      </div>
+      <aside>
+        <div><em></em>Free flow</div>
+        <div><em></em>Crowded</div>
+        <div><em></em>Crush</div>
+      </aside>
+      <input id="link" aria-label="Layout link" readonly hidden />
+      <div id="guide" hidden></div>
+      <div id="result" hidden></div>
+      <div id="notice" role="status" hidden></div>
+      <div id="track" hidden>
+        <input type="range" aria-label="Replay position" min="0" step="0.01" value="0" />
+      </div>
+    </main>
+    <footer>
+      <div id="edit" class="dock">
+        <button id="pillar" aria-pressed="true">
+          <svg viewBox="0 0 24 24">
+            <ellipse cx="12" cy="5.5" rx="7" ry="3" />
+            <path d="M5 5.5v13a7 3 0 0 0 14 0v-13" /></svg
+          >Pillar
+        </button>
+        <button id="baffle" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="m2 11 15-8 5 2.5v7.7l-15 8-5-2.6zM2 11l5 2.5L22 5.5M7 13.5v7.7" /></svg
+          >Baffle
+        </button>
+        <span class="rule"></span>
+        <button id="rotate" title="Rotate baffle (R)" hidden><i data-icon="RotateCw"></i></button>
+        <button id="undo" title="Undo" disabled><i data-icon="Undo2"></i></button>
+        <button id="trash" title="Delete selected obstacle" disabled><i data-icon="Trash2"></i></button>
+        <button class="primary" id="play"><i data-icon="Play"></i>PLAY</button>
+      </div>
+      <div id="playback" class="dock" hidden>
+        <button id="back"><i data-icon="Pencil"></i>Edit</button>
+        <button id="speed">1×</button>
+        <button id="skip" title="Skip to result"><i data-icon="SkipForward"></i></button>
+        <button id="pause" class="primary"></button>
+      </div>
+      <div id="actions">
+        <button id="compare" aria-pressed="false">
+          <i data-icon="Columns2"></i><span>Split view</span>
+        </button>
+        <button id="export" hidden title="Export 10s split-screen clip">
+          <i data-icon="Download"></i><span>Export 10s</span>
+        </button>
+      </div>
+    </footer>
+    <dialog id="render"><span id="progress"></span><button id="cancel">Cancel</button></dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
