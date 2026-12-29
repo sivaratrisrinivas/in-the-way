@@ -139,13 +139,14 @@ export function prepare(m, room, layout) {
 }
 
 // Sample positions at 25 Hz. Scores and crossing times retain 500 Hz precision.
-export function simulate(m, room, layout) {
+export function simulate(m, room, layout, onBuffer) {
   prepare(m, room, layout)
   const n = m.population(),
     people = new Float64Array(m.memory.buffer, m.state(), n * 10)
   const frames = new Float32Array((limit * framesPerSecond + 1) * n * 3)
   const exits = [],
     times = new Float64Array(n).fill(Infinity)
+  let nextBuffer = 100 // Five replay intervals, or 200 ms of motion.
   let tick = 0,
     remaining = n,
     cursor = 0
@@ -170,6 +171,20 @@ export function simulate(m, room, layout) {
       remaining = k
     }
     if (tick % 20 === 0) sample()
+    // Geometrically spaced snapshots keep total copying linear in replay length.
+    // Copy the live arrays so a worker can transfer ownership without stopping the solver.
+    if (onBuffer && remaining && tick === nextBuffer) {
+      onBuffer({
+        layout,
+        n,
+        frames: frames.slice(0, cursor),
+        exits: exits.slice(),
+        times: times.slice(),
+        duration: tick / 500,
+        pending: true,
+      })
+      nextBuffer *= 2
+    }
   }
   if (tick % 20) sample()
   return {

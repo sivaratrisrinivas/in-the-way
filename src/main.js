@@ -23,7 +23,7 @@ import {
   RotateCcw,
 } from 'lucide'
 import { Stage } from './scene.js'
-import { rooms, prepare, evacuated, geometry, encode, decode, fits } from './model.js'
+import { rooms, limit, prepare, evacuated, geometry, encode, decode, fits } from './model.js'
 import { sound, murmur, hit } from './audio.js'
 
 const $ = (id) => document.getElementById(id)
@@ -102,10 +102,30 @@ function message(text, ms = 2000) {
   show('notice', true)
   if (ms) noticeTimer = setTimeout(() => show('notice', false), ms)
 }
-function createWorker() {
-  const worker = new SimulationWorker()
-  worker.onerror = () => message('Simulation unavailable. Reload to retry.', 0)
-  return worker
+// Keep only completed, immutable worker recordings. A worst-case run uses 4.8 MB.
+const recent = new Map()
+function requestRun(items, receive) {
+  const key = encode(room, items)
+  const cached = recent.get(key)
+  if (cached) {
+    recent.delete(key)
+    recent.set(key, cached)
+    receive(cached)
+    return
+  }
+  const task = new SimulationWorker()
+  task.onerror = () => message('Simulation unavailable. Reload to retry.', 0)
+  task.onmessage = ({ data }) => {
+    if (data.error) return message(data.error)
+    if (!data.run.pending) {
+      task.terminate()
+      recent.set(key, data.run)
+      if (recent.size > 6) recent.delete(recent.keys().next().value)
+    }
+    receive(data.run)
+  }
+  task.postMessage({ module, room, layout: items })
+  return task
 }
 function resize() {
   if (!stage || !room) return
@@ -146,15 +166,13 @@ function startRoom(next, items = [], shared = false) {
     b.setAttribute('aria-current', room.key === rooms[i].key),
   )
   baselineWorker?.terminate()
-  baselineWorker = createWorker()
-  baselineWorker.onmessage = ({ data }) => {
-    if (data.error) return message(data.error)
-    base = data.run
-    $('empty').textContent = base.failed ? 'Blocked' : fmt(base.duration)
+  queued = false
+  baselineWorker = requestRun([], (recording) => {
+    base = recording
+    if (!base.pending) $('empty').textContent = base.failed ? 'Blocked' : fmt(base.duration)
     if (!layout.length) run = base
     ready()
-  }
-  baselineWorker.postMessage({ module, room, layout: [] })
+  })
   camera(top)
   planRun()
   back()
@@ -174,19 +192,17 @@ function planRun() {
   preview = { frames, n, layout, times: new Float64Array(n).fill(Infinity) }
   if (layout.length === 0) run = base
   else {
-    worker = createWorker()
-    worker.onmessage = ({ data }) => {
-      if (data.error) return message(data.error)
-      run = data.run
+    worker = requestRun(layout, (recording) => {
+      run = recording
       ready()
-    }
-    worker.postMessage({ module, room, layout })
+    })
   }
   controls()
 }
 function ready() {
   if (
     run &&
+    !run.pending &&
     sharedKey &&
     !challenge &&
     run.layout.length &&
@@ -203,6 +219,21 @@ function ready() {
     show('challenge', true)
   }
   if (queued && base && run) play(queued === 'split')
+  else if (phase !== 'edit' && base && run) {
+    needsFrame = true
+    updateTimeline()
+  }
+}
+function complete() {
+  return !!base && !!run && !base.pending && !run.pending
+}
+function updateTimeline() {
+  const track = $('track').firstElementChild
+  const finished = complete()
+  show('export', phase !== 'edit' && finished && !!best && layout.length > 0)
+  track.disabled = !finished
+  track.max = finished ? duration() : limit
+  $('skip').disabled = !finished || phase === 'result'
 }
 function controls() {
   needsFrame = true
@@ -214,7 +245,6 @@ function controls() {
   show('track', !editing)
   show('splitHeads', split)
   show('result', phase === 'result')
-  show('export', !editing && !!best && layout.length > 0)
   show('compare', editing || layout.length > 0)
   $('compare').disabled = !layout.length
   $('undo').disabled = !history.length
@@ -231,7 +261,7 @@ function controls() {
         ? icon('RotateCcw') + 'Replay'
         : icon('Play') + 'Play'
   $('speed').textContent = rate + '×'
-  $('skip').disabled = !run || phase === 'result'
+  updateTimeline()
   guide()
 }
 function guide() {
@@ -278,7 +308,6 @@ function play(comparison = false) {
   time = 0
   drag = null
   edit.hover = null
-  $('track').firstElementChild.max = duration()
   resize()
   controls()
 }
@@ -328,6 +357,7 @@ function score() {
   }
 }
 function finish() {
+  if (!complete()) return
   time = duration()
   phase = 'result'
   score()
@@ -348,9 +378,10 @@ function hud() {
   $('clock').textContent = now.toFixed(2)
   $('out').textContent = count
   $('meter').firstElementChild.style.width = count / 2 + '%'
-  show('delta', !editing && layout.length > 0)
-  if (editing) return
+  if (editing) return show('delta', false)
+  const comparable = !base.pending || count <= base.exits.length
   const difference = count ? run.exits[count - 1] - (base.exits[count - 1] ?? base.duration) : 0
+  show('delta', layout.length > 0 && comparable)
   $('delta').textContent =
     run.failed && now >= run.duration ? 'Blocked' : signed(difference) + ' vs empty room'
   $('delta').className = difference > 0 ? 'loss' : ''
@@ -358,7 +389,8 @@ function hud() {
   if (split) {
     for (const [i, r] of [base, run].entries()) {
       const t = Math.min(time, r.duration)
-      const detail = fmt(t) + '　' + evacuated(r, t) + ' / 200' + (i ? '　' + signed(difference) : '')
+      const detail =
+        fmt(t) + '　' + evacuated(r, t) + ' / 200' + (i && comparable ? '　' + signed(difference) : '')
       const label = i ? 'Your layout' : 'Empty room'
       $('splitHeads').children[i].innerHTML = label + '<small>' + detail + '</small>'
     }
@@ -375,8 +407,13 @@ function animate(stamp) {
   if (!needsFrame && (phase === 'paused' || phase === 'result')) return
   needsFrame = false
   if (phase === 'running') {
-    time += dt * rate
-    if (time >= duration()) finish()
+    // Never outrun either worker or score an intermediate buffer.
+    time = Math.min(
+      time + dt * rate,
+      run.pending ? run.duration : limit,
+      base.pending ? base.duration : limit,
+    )
+    if (complete() && time >= duration()) finish()
   }
   const editing = phase === 'edit'
   const stress = stage.draw(
@@ -615,8 +652,7 @@ $('compare').onclick = () => {
   split = !split
   resize()
   controls()
-  $('track').firstElementChild.max = duration()
-  if (time >= duration()) finish()
+  if (complete() && time >= duration()) finish()
 }
 document.addEventListener('keydown', (e) => {
   if (exporting || drag || e.target === $('link')) return

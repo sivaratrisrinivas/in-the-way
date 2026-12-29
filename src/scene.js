@@ -293,7 +293,12 @@ export class Stage {
     for (let i = 0; i < runs.length; i++) {
       for (const obj of this.items) obj.group.visible = i === runs.length - 1
       const r = runs[i]
-      stress = this.crowd(r, time >= r.duration && !r.failed ? time + 0.35 : time, now, this.top)
+      stress = this.crowd(
+        r,
+        time >= r.duration && !r.pending && !r.failed ? time + 0.35 : time,
+        now,
+        this.top,
+      )
       renderer.setViewport(
         gutter + (this.stacked ? 0 : i * width),
         bottom + (1 - i) * this.stepY,

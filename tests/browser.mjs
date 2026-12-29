@@ -26,6 +26,7 @@ await session(async (page, url) => {
       p.waitForFunction(() => document.querySelector('#empty').textContent === '53.37s')
     const seek = async (seconds) => {
       const track = p.locator('#track input')
+      await p.waitForSelector('#track input:enabled')
       const r = await track.boundingBox()
       const x = r.x + 8 + ((r.width - 16) * seconds) / Number(await track.getAttribute('max'))
       await p.mouse.click(x, r.y + r.height / 2)

@@ -135,6 +135,8 @@ npm test
 node tests/sweep.mjs
 ```
 
+To measure replay startup, run `node tests/buffers.mjs`. It times the first playable buffer and the full simulation separately and checks each buffer against the unbuffered recording. The worker sends 0.2 seconds of motion first, then progressively longer recordings. Playback can start while the rest of the run computes. Seeking and scoring wait for the final recordings. The last six completed runs are cached in memory, so undoing an edit can reuse a replay.
+
 The tests print the pressure map and timing comparisons, check repeated runs and doorway crossings, exercise all seven modes and verify 366 daily starting populations. With a C compiler installed, `sh tests/speeds.sh` also varies desired speed. In the empty Nightclub, 2 m/s cleared in 34.672 s and 8 m/s took 53.366 s.
 
 To reproduce the screenshots, check the exported MP4 and test the offline build, run the browser suite.
@@ -143,6 +145,7 @@ To reproduce the screenshots, check the exported MP4 and test the offline build,
 npm run build
 npx playwright install chromium
 npm run test:browser
+node tests/playback.mjs
 npm run test:export
 npm run standalone
 npm run test:offline

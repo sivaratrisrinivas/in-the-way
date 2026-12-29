@@ -1,8 +1,10 @@
 import { simulate } from './model.js'
+function send(run) {
+  postMessage({ run }, [run.frames.buffer, run.times.buffer])
+}
 onmessage = ({ data: { room, layout, module } }) => {
   try {
-    const run = simulate(new WebAssembly.Instance(module).exports, room, layout)
-    postMessage({ run }, [run.frames.buffer, run.times.buffer])
+    send(simulate(new WebAssembly.Instance(module).exports, room, layout, send))
   } catch (e) {
     postMessage({ error: e.message })
   }
