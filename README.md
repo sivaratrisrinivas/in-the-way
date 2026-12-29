@@ -1,51 +1,34 @@
 # In the Way
 
-**Can 200 people get out faster if you put a concrete pillar in their way?**
+[Play in your browser](https://in-the-way-delta.vercel.app/) · [Try the one-pillar layout](https://in-the-way-delta.vercel.app/#01/0,1.5) · [Architecture](#architecture) · [Run locally](#run-locally)
 
-In the Way is a 3D browser puzzle built for the **12 Days of Astra** showcase. The exit stays the same width. Place pillars and angled baffles, then race the same crowd through the room with and without your changes.
+In the Way is a 3D puzzle built for 12 Days of Astra. Get 200 people through one narrow exit. You can put things in their way. You can't widen the door.
 
-In the first room, one pillar saved **15.98 seconds**. The last person crossed the exit at **37.386 s** instead of **53.366 s**.
+In Nightclub, the last person gets out in 53.366 seconds. Put one concrete pillar 1.5 m in front of the door and the time drops to 37.386 seconds. **That one pillar saves 15.98 seconds.**
 
 ![Nightclub five seconds into a split replay. On the left, a red arch presses against the exit. On the right, two streams curve around a pillar.](docs/screenshots/desktop-split.png)
 
-[Run locally](#run-locally) · [How to play](#how-to-play) · [Measurements](#nightclub-measurements) · [Screenshots](#screenshots)
-
 ## Why a pillar can help
 
-The puzzle makes the *faster-is-slower* effect visible. In the simulation, everyone tries to reach the same narrow opening. As people press together, friction makes it harder to slide past one another. A jam forms in an arch across the doorway.
+Pause the replay at five seconds. On the left, 21 people have made it out. On the right, 22. Look at the gap between the pillar and the door.
 
-A pillar set back from the door splits the crowd before it reaches that arch. Watch the space between the pillar and the exit. People there turn from red to amber or cyan as the load falls. Move the pillar too close and it can block both paths.
+In the empty room, everyone pushes toward the same gap. The harder they press together, the harder it gets to slide past one another. That red arch shows where the crowd is under the most pressure. The pillar splits the rush into two streams and leaves people space to turn toward the exit. Move it right up to the doorway and nobody gets through.
 
-The game adapts the [social-force model by Helbing, Farkas and Vicsek](https://arxiv.org/abs/cond-mat/0009448). The measurements below apply only to this simulation. **Always keep real exits clear.**
-
-## Run locally
-
-Use Node.js 22.12 or later, npm and a browser with WebGL 2 and WebAssembly. The repository includes the compiled simulation.
-
-```sh
-git clone https://github.com/sivaratrisrinivas/in-the-way.git
-cd in-the-way
-npm ci
-npm run dev
-```
-
-Open the local address printed by Vite. The game runs entirely in the browser.
-
-- **Static site** — Run `npm run build` and serve `dist/`. Use `npm run preview` to check the build locally.
-- **Offline copy** — Run `npm run standalone` and open `evidence/in-the-way.html` directly in a browser.
+The puzzle lets you experiment with the *faster-is-slower* effect in the [social-force model by Helbing, Farkas and Vicsek](https://arxiv.org/abs/cond-mat/0009448). These results apply to the game. Always keep real exits clear.
 
 ## How to play
 
-1. Open **Nightclub**. The game automatically records the empty room. Press **Play** to watch the jam, or go straight to placement.
-2. In **Edit**, tap the orange floor target to drop a pillar **1.5 m** from the exit. Drag to adjust it in 10 cm steps.
-3. Choose **Split view**. Both runs share a clock. The live time difference compares when the same number of people had crossed the exit in each run.
-4. Try a new placement or rotate a **Baffle** in **Blueprint** view. Beat your best time. Fewer pieces win a tie.
+1. Open Nightclub and tap the orange target. The game records the empty room automatically.
+2. Choose **Split view** to run both layouts on one clock. The time difference compares matching exits. When your 50th person gets out, the game compares their time with the empty room's 50th exit.
+3. Choose **Edit** and drag the pillar one step to the left. That's 10 cm. Try again, then see what a tilted baffle does in Blueprint view.
 
 | Placing a pillar in 3D | Rotating a baffle in Blueprint |
 | --- | --- |
 | ![The distance guide above a concrete pillar reads 1.5 m.](docs/screenshots/desktop-placed.png) | ![A top-down grid shows an angled baffle at 45 degrees.](docs/screenshots/desktop-baffle.png) |
 
-The five campaign rooms are **Nightclub**, **Subway Turnstiles**, **Stadium Tunnel**, **Two-Stream Merge** and **The Crush**. Each allows three pieces. **Daily Puzzle** gives everyone the same two-piece challenge for each UTC date. **Open Sandbox** allows twenty pieces. The room menu remembers your best completed layouts for the current session.
+Each campaign room gives you three pieces. Start in Nightclub, then try Subway Turnstiles, Stadium Tunnel, Two-Stream Merge and The Crush. The room menu remembers your best layout for each room until you reload. Fewer pieces break a tie.
+
+Daily Puzzle gives everyone the same two-piece challenge each UTC day. Open Sandbox lets you place twenty pieces.
 
 <details>
 <summary>Controls and keyboard shortcuts</summary>
@@ -66,9 +49,9 @@ The five campaign rooms are **Nightclub**, **Subway Turnstiles**, **Stadium Tunn
 
 ### Share a challenge or a clip
 
-**Share** copies a link containing the room, coordinates and baffle angles. Append `#01/0,1.5` to the game URL to try the centered pillar. Daily links preserve the puzzle date. Share a hosted URL so other people can open it from their devices.
+**Share** copies a link with the room, positions and baffle angles. The [Nightclub example](https://in-the-way-delta.vercel.app/#01/0,1.5) ends in `#01/0,1.5`. Daily links keep the original date.
 
-**Export 10s** saves a silent, split-screen MP4 comparing the empty room with your best completed layout in that room. The browser encodes 1280 × 720 video at 24 fps using H.264. The final two seconds hold the scores over a frame from the replay. Software rendering can take several minutes.
+**Export 10s** saves a silent MP4 of the empty room beside your best completed layout. The clip holds the final times on screen for two seconds. The browser encodes H.264 at 1280 × 720 and 24 fps. Software rendering can take several minutes.
 
 ## Screenshots
 
@@ -80,13 +63,45 @@ On portrait phones, Split view stacks the empty room above your layout. These ca
 
 Full-size [desktop start](docs/screenshots/desktop-idle.png) · [empty-room jam](docs/screenshots/desktop-jam.png) · [pillar run](docs/screenshots/desktop-pillar.png) · [mobile split replay](docs/screenshots/mobile-split.png)
 
+## Architecture
+
+Vercel serves a static Vite build. Your browser runs the simulation, draws the room and encodes the video. A shared link carries enough information for another browser to replay the layout.
+
+```mermaid
+flowchart TD
+    Input["Floor edits or shared link"] --> App["Room and layout in main.js"]
+    App --> Cache{"Replay in memory?"}
+    Cache -->|Yes| Playback["Playback clock and scoring"]
+    Cache -->|No| Worker["Simulation worker per run"]
+    Worker --> Model["model.js runs the simulation"]
+    Kernel["model.c compiled to model.wasm"] --> Model
+    Model -->|Frames and exit times| Playback
+    Playback --> Scene["Three.js room and crowd"]
+    Playback -->|Empty room and best run| Clip["MP4 export"]
+```
+
+[main.js](src/main.js) requests the empty room and your layout separately. It keeps six recent completed runs in memory. Undo can reuse a recording without starting another [worker](src/simulation.worker.js).
+
+Each worker runs the [C model](sim/model.c) through [WebAssembly](sim/model.wasm). Every 2 ms, the model updates each person's velocity using the pull toward the exit, repulsion, compression and sliding friction. A room seed fixes the starting crowd. When an obstacle covers a starting position, only the affected people move to new spots.
+
+[model.js](src/model.js) records crossing times every 2 ms and snapshots of the crowd every 40 ms. The first message contains 0.2 seconds of motion. Playback can start while the worker computes the rest. Seeking and scoring wait for both complete recordings. The last crossing sets the score. Anyone still inside at 80 seconds means the attempt failed.
+
+[Three.js](src/scene.js) interpolates between snapshots. The game builds the [rooms and textures](src/architecture.js) in code and draws the crowd with instanced meshes. Contact forces drive the color changes and the optional [crowd sound](src/audio.js). The [exporter](src/export.js) renders the same recordings through a [clip worker](src/clip.worker.js) when available, with a canvas fallback on the main thread.
+
+<details>
+<summary>Model parameters and numerical approximations</summary>
+
+Each person has a mass of 80 kg, mean shoulder diameter of 0.42 m, desired speed of 8 m/s and relaxation time of 0.5 s. The model uses 4500 N repulsion amplitude, 0.035 m range, 120000 N/m compression stiffness and 5000000 kg/(m·s) sliding coefficient. It bounds damping for explicit integration, approximates the exponential by repeated squaring and uses a spatial grid for neighbor checks.
+
+</details>
+
 ## Nightclub measurements
 
 The room measures 10 × 10 m with a 1.2 m exit and 200 people (seed 138). The pillar is 1.08 m in diameter. Its center is measured from the middle of the doorway, with x across the room and y into it. All runs use the same WebAssembly module as the game.
 
 | Pillar center (x, y) in meters | Elapsed | Time saved |
 | --- | ---: | ---: |
-| Empty room | 53.366 s | — |
+| Empty room | 53.366 s | Baseline |
 | (0, 1.4) | 37.206 s | 30.28% |
 | **(0, 1.5)** | **37.386 s** | **29.94%** |
 | (0, 1.6) | 39.902 s | 25.23% |
@@ -112,34 +127,35 @@ The [placement sweep](tests/sweep.mjs) moves the pillar in 10 cm steps. Each row
 
 </details>
 
-## How the simulation works
+## Run locally
 
-- **Motion.** The [C kernel](sim/model.c) advances each person in fixed 2 ms steps. Desired velocity pulls them toward the exit. Nearby people and walls repel them. Contact adds compression and sliding friction. Pillars are circles and baffles are thick line segments. People approaching a divider can steer around its shorter accessible end.
-- **Scoring.** Each layout starts from the same seeded crowd. A piece covering a starting position displaces only the affected people. The clock stops when the last person crosses the opening. Anyone left inside after 80 simulated seconds means the attempt failed. Placing an obstacle never changes the clock or awards a time bonus.
-- **Replay.** A [worker](src/simulation.worker.js) runs the [simulation](src/model.js) and records positions at 25 Hz and crossings at 500 Hz. [Three.js](src/scene.js) interpolates the recorded frames. The [clip exporter](src/export.js) samples the same recordings independently of display speed.
-- **Presentation.** The game generates the [architecture](src/architecture.js), textures and instanced figures in code. Color shows smoothed contact load. Optional [Web Audio](src/audio.js) adds a crowd murmur and a completion chime. Fonts and icons are bundled locally. See the [third-party notices](public/third-party.txt).
+Use Node.js 22.12 or later, npm and a browser with WebGL 2 and WebAssembly. The repository includes the compiled simulation.
 
-<details>
-<summary>Model parameters and numerical approximations</summary>
+```sh
+git clone https://github.com/sivaratrisrinivas/in-the-way.git
+cd in-the-way
+npm ci
+npm run dev
+```
 
-Each person has a mass of 80 kg, mean shoulder diameter of 0.42 m, desired speed of 8 m/s and relaxation time of 0.5 s. The model uses 4500 N repulsion amplitude, 0.035 m range, 120000 N/m compression stiffness and 5000000 kg/(m·s) sliding coefficient. It bounds damping for explicit integration, approximates the exponential by repeated squaring and uses a spatial grid for neighbor checks.
+Open the local address Vite prints.
 
-</details>
+Run `npm run build` to create the static site in `dist/` and `npm run preview` to serve it locally. For an offline copy, run `npm run standalone` and open `evidence/in-the-way.html`. The build includes the fonts and icons listed in the [third-party notices](public/third-party.txt).
 
 ## Verification
-
-Run the [physics checks](tests/physics.mjs), [room and sharing tests](tests/rooms.mjs) and placement sweep after installing dependencies.
 
 ```sh
 npm test
 node tests/sweep.mjs
+node tests/buffers.mjs
 ```
 
-To measure replay startup, run `node tests/buffers.mjs`. It times the first playable buffer and the full simulation separately and checks each buffer against the unbuffered recording. The worker sends 0.2 seconds of motion first, then progressively longer recordings. Playback can start while the rest of the run computes. Seeking and scoring wait for the final recordings. The last six completed runs are cached in memory, so undoing an edit can reuse a replay.
+The [physics tests](tests/physics.mjs) print the pressure map and check that people cross through the doorway. The [room tests](tests/rooms.mjs) cover all seven modes, shared links and 366 daily starting crowds. The [buffer test](tests/buffers.mjs) times the first playable frames and the full simulation separately, then checks both against the original replay.
 
-The tests print the pressure map and timing comparisons, check repeated runs and doorway crossings, exercise all seven modes and verify 366 daily starting populations. With a C compiler installed, `sh tests/speeds.sh` also varies desired speed. In the empty Nightclub, 2 m/s cleared in 34.672 s and 8 m/s took 53.366 s.
+With a C compiler installed, run `sh tests/speeds.sh` to change only the crowd's desired speed. In the empty Nightclub, the crowd cleared in 34.672 seconds at 2 m/s and 53.366 seconds at 8 m/s.
 
-To reproduce the screenshots, check the exported MP4 and test the offline build, run the browser suite.
+<details>
+<summary>Browser tests and rebuilding the simulation</summary>
 
 ```sh
 npm run build
@@ -151,6 +167,8 @@ npm run standalone
 npm run test:offline
 ```
 
-Playwright serves the production build locally. Mobile checks use Chromium touch and viewport emulation. Set `CHROME` to use an existing Chromium executable. Generated screenshots and clips go to `evidence/`.
+Playwright runs the production build locally and emulates a phone's viewport and touch input. Set `CHROME` to use an existing Chromium executable. Screenshots and clips go to `evidence/`.
 
-If you change the C model, rebuild with Zig 0.14.1 using `npm run kernel` before running the tests. Set `ZIG` to select the executable. Commit [model.wasm](sim/model.wasm) alongside the source.
+After editing the C model, run `npm run kernel` with Zig 0.14.1, then rerun the tests. Set `ZIG` to select the executable. Commit the rebuilt WebAssembly file alongside the source.
+
+</details>
